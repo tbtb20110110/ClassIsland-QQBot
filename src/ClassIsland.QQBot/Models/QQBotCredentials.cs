@@ -33,4 +33,5 @@ public sealed record QQBotPreferences
     public bool NotifyC2CMessages { get; init; } = true;
     public bool OnlyAtMessagesInGroups { get; init; }
     public string AllowedUserOpenIds { get; init; } = "";
+    public string AdminUserOpenIds { get; init; } = "";
 }
