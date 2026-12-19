@@ -16,6 +16,7 @@ public sealed class Plugin : PluginBase
         services.AddSingleton(new HttpClient { Timeout = TimeSpan.FromSeconds(30) });
         services.AddSingleton<QQAccessTokenClient>();
         services.AddSingleton<QQGatewayClient>();
+        services.AddSingleton<QQMessageSender>();
         services.AddHostedService<PluginLifecycleService>();
     }
 }
