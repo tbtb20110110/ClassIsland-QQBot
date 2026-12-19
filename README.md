@@ -8,12 +8,16 @@
 - Gateway WebSocket Identify、心跳、断线重连和 Session Resume。
 - 解析 GROUP_AT_MESSAGE_CREATE、GROUP_MESSAGE_CREATE、C2C_MESSAGE_CREATE。
 - 在 ClassIsland 提醒中心注册“QQ 机器人消息”提醒提供方。
-- 插件设置页配置 AppID / AppSecret；AppSecret 使用 Windows DPAPI CurrentUser 加密后保存在插件配置目录。
+- 设置页配置 AppID / AppSecret；AppSecret 使用 Windows DPAPI CurrentUser 加密后保存在插件配置目录。
+- 通知筛选：启用/关闭群聊和 C2C 私聊通知、群聊仅通知 @ 机器人消息、按用户 OpenID 白名单过滤。
+- 消息通知包含发送者显示名和最多三个附件文件名；重复消息按消息 ID 去重。
 - 群聊与私聊回复 API 客户端已实现，当前没有对外的回复操作界面。
 
 ## 配置与权限
 
 在 ClassIsland 2.x 安装插件后，打开设置中的“QQ 机器人”页面，在本机输入 AppID 和 AppSecret 并点击“保存并连接”。不要把 AppSecret 发给任何人，也不要提交到 GitHub。
+
+通知筛选可在同一页面配置。用户 OpenID 白名单留空时允许所有用户；填写后仅显示名单内用户的消息。群聊仅 @ 过滤依赖事件类型，必须同时获得相应 Gateway 事件权限。
 
 QQ 开放平台必须为机器人开通相应事件权限和 Gateway Intent。GROUP_MESSAGE_CREATE 只有在平台授予普通群消息事件权限时才会收到；没有获批的权限无法由插件绕过。官方平台对主动消息推送有规则和频率限制，本插件不承诺无限制主动群发。
 
