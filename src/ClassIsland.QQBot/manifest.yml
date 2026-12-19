@@ -1,0 +1,8 @@
+id: tbtb20110110.qqbot
+name: ClassIsland QQBot
+description: Connects a QQ official bot to ClassIsland notifications.
+apiVersion: 2.0.0.0
+entranceAssembly: ClassIsland.QQBot.dll
+url: https://github.com/tbtb20110110/ClassIsland-QQBot
+author: tbtb20110110
+version: 0.1.0.0
