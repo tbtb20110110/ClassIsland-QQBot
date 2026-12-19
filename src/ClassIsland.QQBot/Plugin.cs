@@ -19,7 +19,7 @@ public sealed class Plugin : PluginBase
         services.AddSingleton(new HttpClient { Timeout = TimeSpan.FromSeconds(30) });
         services.AddSingleton<QQAccessTokenClient>();
         services.AddSingleton<QQGatewayClient>();
-        services.AddSingleton<QQMessageSender>();
+        services.AddSingleton<QQMessageSender>();\n        services.AddSingleton(new UsbCameraService(PluginConfigFolder));
         services.AddSingleton<QQScheduleService>();
         services.AddHostedService<QQCommandService>();
         services.AddSettingsPage<QQBotSettingsPage>();
