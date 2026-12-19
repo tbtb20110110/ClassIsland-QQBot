@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Attributes;
@@ -25,6 +26,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
     private readonly CheckBox _onlyAt;
     private readonly TextBox _allowedUsers;
     private readonly TextBox _adminUsers;
+    private readonly bool _dark;
     private bool _suppressStatusUpdate;
 
     public QQBotSettingsPage(QQCredentialStore store, QQGatewayClient gateway, QQNotificationSettingsStore preferencesStore)
@@ -32,6 +34,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
         _store = store;
         _gateway = gateway;
         _preferencesStore = preferencesStore;
+        _dark = Application.Current?.ActualThemeVariant == ThemeVariant.Dark;
 
         var existing = store.Load();
         var preferences = preferencesStore.Load();
@@ -52,7 +55,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
         _status = new TextBlock { TextWrapping = TextWrapping.Wrap };
         _connectionState = new TextBlock
         {
-            FontSize = 16,
+            FontSize = 18,
             FontWeight = FontWeight.SemiBold,
             TextWrapping = TextWrapping.Wrap
         };
@@ -66,7 +69,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
             Text = preferences.AdminUserOpenIds,
             Watermark = "管理员 QQ OpenID；每行一个",
             AcceptsReturn = true,
-            MinHeight = 88,
+            MinHeight = 96,
             TextWrapping = TextWrapping.Wrap
         };
         _allowedUsers = new TextBox
@@ -74,19 +77,14 @@ public sealed class QQBotSettingsPage : SettingsPageBase
             Text = preferences.AllowedUserOpenIds,
             Watermark = "留空表示不按用户 OpenID 过滤；多个 ID 可换行或逗号分隔",
             AcceptsReturn = true,
-            MinHeight = 88,
+            MinHeight = 96,
             TextWrapping = TextWrapping.Wrap
         };
 
         _gateway.StatusChanged += OnGatewayStatusChanged;
         UpdateGatewayStatus(_gateway.Status);
 
-        var saveConnection = new Button
-        {
-            Content = "保存凭证并连接",
-            HorizontalAlignment = HorizontalAlignment.Left,
-            MinWidth = 140
-        };
+        var saveConnection = PrimaryButton("保存凭证并连接");
         saveConnection.Click += async (_, _) =>
         {
             _suppressStatusUpdate = true;
@@ -117,12 +115,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
             }
         };
 
-        var disconnect = new Button
-        {
-            Content = "断开连接",
-            HorizontalAlignment = HorizontalAlignment.Left,
-            MinWidth = 110
-        };
+        var disconnect = SecondaryButton("断开连接");
         disconnect.Click += async (_, _) =>
         {
             try
@@ -136,12 +129,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
             }
         };
 
-        var saveFilters = new Button
-        {
-            Content = "保存消息与权限设置",
-            HorizontalAlignment = HorizontalAlignment.Left,
-            MinWidth = 160
-        };
+        var saveFilters = PrimaryButton("保存设置");
         saveFilters.Click += (_, _) =>
         {
             try
@@ -165,26 +153,17 @@ public sealed class QQBotSettingsPage : SettingsPageBase
         var connectionTab = new TabItem
         {
             Header = "连接设置",
-            Content = new StackPanel
+            Content = GlassCard(new StackPanel
             {
-                Spacing = 12,
-                MaxWidth = 760,
+                Spacing = 14,
+                MaxWidth = 820,
                 Children =
                 {
                     SectionTitle("QQ 开放平台凭证"),
-                    new TextBlock
-                    {
-                        Text = "在此电脑本机输入机器人凭证。AppSecret 使用 Windows DPAPI CurrentUser 加密保存在 ClassIsland 插件配置目录，不会写入 GitHub 仓库或普通日志。",
-                        TextWrapping = TextWrapping.Wrap
-                    },
+                    Hint("在运行 ClassIsland 的电脑本机输入机器人凭证。AppSecret 使用 Windows DPAPI CurrentUser 加密保存，不会写入 GitHub 仓库或普通日志。"),
                     Field("AppID", _appId),
                     Field("AppSecret", _appSecret),
-                    new TextBlock
-                    {
-                        Text = "如果密钥此前已保存，更新连接时 AppSecret 可以留空；只有更换密钥时才重新输入。",
-                        TextWrapping = TextWrapping.Wrap,
-                        Opacity = 0.75
-                    },
+                    Hint("如果密钥此前已保存，更新连接时 AppSecret 可以留空；只有更换密钥时才重新输入。"),
                     new StackPanel
                     {
                         Orientation = Orientation.Horizontal,
@@ -195,65 +174,85 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                     _connectionState,
                     _status
                 }
-            }
+            })
         };
 
         var messageTab = new TabItem
         {
             Header = "消息管理",
-            Content = new StackPanel
+            Content = GlassCard(new StackPanel
             {
-                Spacing = 12,
-                MaxWidth = 760,
+                Spacing = 14,
+                MaxWidth = 820,
                 Children =
                 {
                     SectionTitle("接收范围"),
                     _notifyGroups,
                     _notifyC2C,
                     _onlyAt,
-                    new TextBlock
-                    {
-                        Text = "这些选项控制插件是否将收到的群聊或私聊消息显示为 ClassIsland 通知。实际可接收的事件仍由 QQ 开放平台权限决定。",
-                        TextWrapping = TextWrapping.Wrap,
-                        Opacity = 0.75
-                    },
+                    Hint("这些选项控制插件是否将收到的群聊或私聊消息显示为 ClassIsland 通知。实际可接收的事件仍由 QQ 开放平台权限决定。"),
                     SectionTitle("用户白名单"),
-                    new TextBlock { Text = "允许通知的用户 OpenID（可选）" },
-                    _allowedUsers,
-                    new TextBlock
-                    {
-                        Text = "留空时不启用用户白名单过滤。配置后，只有列表中的用户消息会进入通知流程。",
-                        TextWrapping = TextWrapping.Wrap,
-                        Opacity = 0.75
-                    },
+                    Field("允许通知的用户 OpenID（可选）", _allowedUsers),
+                    Hint("留空时不启用用户白名单过滤。配置后，只有列表中的用户消息会进入通知流程。"),
                     saveFilters
                 }
-            }
+            })
         };
 
         var permissionTab = new TabItem
         {
             Header = "摄像头权限",
-            Content = new StackPanel
+            Content = GlassCard(new StackPanel
             {
-                Spacing = 12,
-                MaxWidth = 760,
+                Spacing = 14,
+                MaxWidth = 820,
                 Children =
                 {
                     SectionTitle("摄像头远程操作管理员"),
-                    new TextBlock
-                    {
-                        Text = "仅列表中的 QQ 用户 OpenID 可以通过机器人指令触发 USB 摄像头拍照、开始录像和停止录像。每行填写一个管理员 OpenID；留空时远程摄像头操作默认拒绝。",
-                        TextWrapping = TextWrapping.Wrap
-                    },
+                    Hint("仅列表中的 QQ 用户 OpenID 可以通过机器人指令触发 USB 摄像头拍照、开始录像和停止录像。每行填写一个管理员 OpenID；留空时远程摄像头操作默认拒绝。"),
                     _adminUsers,
-                    new TextBlock
-                    {
-                        Text = "摄像头采集应由授权人员发起，并确保现场知情。录像最长 5 分钟，当前媒体保存在运行 ClassIsland 的 Windows 电脑本地。",
-                        TextWrapping = TextWrapping.Wrap,
-                        Opacity = 0.75
-                    },
+                    Hint("摄像头采集应由授权人员发起，并确保现场知情。录像最长 5 分钟，当前媒体保存在运行 ClassIsland 的 Windows 电脑本地。"),
                     saveFilters
+                }
+            })
+        };
+
+        var hero = new Border
+        {
+            CornerRadius = new CornerRadius(22),
+            Padding = new Thickness(22),
+            Background = HeroBrush(),
+            BorderBrush = GlassBorderBrush(),
+            BorderThickness = new Thickness(1),
+            Child = new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitions("*,Auto"),
+                Children =
+                {
+                    new StackPanel
+                    {
+                        Spacing = 7,
+                        Children =
+                        {
+                            new TextBlock { Text = "ClassIsland · QQ Bot", FontSize = 13, Opacity = 0.78 },
+                            new TextBlock { Text = "机器人控制中心", FontSize = 26, FontWeight = FontWeight.Bold },
+                            new TextBlock
+                            {
+                                Text = "连接、消息、身份权限与课堂设备管理",
+                                FontSize = 14,
+                                Opacity = 0.82
+                            }
+                        }
+                    },
+                    new Border
+                    {
+                        CornerRadius = new CornerRadius(18),
+                        Padding = new Thickness(16, 10),
+                        Background = new SolidColorBrush(Color.FromArgb(_dark ? (byte)42 : (byte)110, 255, 255, 255)),
+                        HorizontalAlignment = HorizontalAlignment.Right,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Child = new TextBlock { Text = "LIQUID GLASS", FontSize = 11, FontWeight = FontWeight.Bold }
+                    }
                 }
             }
         };
@@ -262,20 +261,25 @@ public sealed class QQBotSettingsPage : SettingsPageBase
         {
             Content = new StackPanel
             {
-                Spacing = 16,
-                Margin = new Thickness(24),
+                Spacing = 18,
+                Margin = new Thickness(22),
                 Children =
                 {
-                    new TextBlock { Text = "QQ 机器人管理", FontSize = 24, FontWeight = FontWeight.SemiBold },
-                    new TextBlock
+                    hero,
+                    new Grid
                     {
-                        Text = "管理连接、消息接收规则与摄像头操作权限。",
-                        TextWrapping = TextWrapping.Wrap,
-                        Opacity = 0.75
+                        ColumnDefinitions = new ColumnDefinitions("*,*,*"),
+                        ColumnSpacing = 12,
+                        Children =
+                        {
+                            SummaryTile("消息通知", "群聊 · 私聊", "消息管理", 0),
+                            SummaryTile("课堂工具", "课表 · 作业", "课堂功能", 1),
+                            SummaryTile("设备权限", "USB 摄像头", "摄像头权限", 2)
+                        }
                     },
                     new TabControl
                     {
-                        MinHeight = 420,
+                        MinHeight = 440,
                         Items = { connectionTab, messageTab, permissionTab }
                     }
                 }
@@ -283,17 +287,81 @@ public sealed class QQBotSettingsPage : SettingsPageBase
         };
     }
 
+    private Control SummaryTile(string title, string subtitle, string tab, int column)
+    {
+        var tile = GlassCard(new StackPanel
+        {
+            Spacing = 5,
+            Children =
+            {
+                new TextBlock { Text = title, FontSize = 15, FontWeight = FontWeight.SemiBold },
+                new TextBlock { Text = subtitle, FontSize = 12, Opacity = 0.72 }
+            }
+        }, 12);
+        Grid.SetColumn(tile, column);
+        return tile;
+    }
+
+    private Border GlassCard(Control content, double padding = 20) => new()
+    {
+        CornerRadius = new CornerRadius(20),
+        Padding = new Thickness(padding),
+        Background = new SolidColorBrush(Color.FromArgb(_dark ? (byte)38 : (byte)150, _dark ? (byte)25 : (byte)255, _dark ? (byte)38 : (byte)255, _dark ? (byte)68 : (byte)255)),
+        BorderBrush = GlassBorderBrush(),
+        BorderThickness = new Thickness(1),
+        Child = content
+    };
+
+    private IBrush GlassBorderBrush() =>
+        new SolidColorBrush(Color.FromArgb(_dark ? (byte)72 : (byte)150, 255, 255, 255));
+
+    private IBrush HeroBrush() => new LinearGradientBrush
+    {
+        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+        EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+        GradientStops =
+        {
+            new GradientStop(Color.Parse(_dark ? "#263B75" : "#B8D8FF"), 0),
+            new GradientStop(Color.Parse(_dark ? "#172B4D" : "#E6F2FF"), 0.55),
+            new GradientStop(Color.Parse(_dark ? "#34245C" : "#DCE8FF"), 1)
+        }
+    };
+
+    private static Button PrimaryButton(string text) => new()
+    {
+        Content = text,
+        MinWidth = 130,
+        Padding = new Thickness(18, 10),
+        CornerRadius = new CornerRadius(12)
+    };
+
+    private static Button SecondaryButton(string text) => new()
+    {
+        Content = text,
+        MinWidth = 110,
+        Padding = new Thickness(18, 10),
+        CornerRadius = new CornerRadius(12)
+    };
+
     private static TextBlock SectionTitle(string title) => new()
     {
         Text = title,
         FontSize = 18,
         FontWeight = FontWeight.SemiBold,
-        Margin = new Thickness(0, 8, 0, 2)
+        Margin = new Thickness(0, 6, 0, 0)
+    };
+
+    private static TextBlock Hint(string text) => new()
+    {
+        Text = text,
+        TextWrapping = TextWrapping.Wrap,
+        Opacity = 0.72,
+        FontSize = 12
     };
 
     private static StackPanel Field(string label, Control control) => new()
     {
-        Spacing = 5,
+        Spacing = 6,
         Children =
         {
             new TextBlock { Text = label, FontWeight = FontWeight.SemiBold },
