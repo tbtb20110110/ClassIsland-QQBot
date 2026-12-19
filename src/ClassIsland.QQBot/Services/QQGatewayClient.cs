@@ -37,8 +37,8 @@ public sealed class QQGatewayClient(
     private DateTimeOffset? _connectedAt;
     private string? _lastError;
 
-    public event EventHandler<QQGatewayEvent>? EventReceived;
-    public event EventHandler<QQGatewayStatus>? StatusChanged;
+    public event Action<object?, QQGatewayEvent>? EventReceived;
+    public event Action<object?, QQGatewayStatus>? StatusChanged;
 
     public QQGatewayStatus Status => new(_connected, _connected ? "Connected" : "Disconnected", _connectedAt, _lastError);
 
@@ -143,7 +143,7 @@ public sealed class QQGatewayClient(
 
             while (!cancellationToken.IsCancellationRequested && _socket.State == WebSocketState.Open)
             {
-                var payload = await ReceiveJsonAsync(_socket, cancellationToken);
+                using var payload = await ReceiveJsonAsync(_socket, cancellationToken);
                 var op = payload.GetProperty("op").GetInt32();
                 switch (op)
                 {
@@ -266,7 +266,7 @@ public sealed class QQGatewayClient(
         WebSocketReceiveResult result;
         do
         {
-            result = await socket.ReceiveAsync(buffer, cancellationToken);
+            result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken);
             if (result.MessageType == WebSocketMessageType.Close)
                 throw new WebSocketException("QQ Gateway closed the websocket.");
             stream.Write(buffer, 0, result.Count);
