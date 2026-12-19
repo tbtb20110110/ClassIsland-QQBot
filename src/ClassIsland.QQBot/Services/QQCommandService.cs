@@ -14,6 +14,8 @@ public sealed class QQCommandService(
     QQCredentialStore credentialStore,
     QQAccessTokenClient tokenClient,
     QQMessageSender messageSender,
+    QQNotificationSettingsStore preferencesStore,
+    UsbCameraService camera,
     ILogger<QQCommandService> logger) : IHostedService
 {
     public Task StartAsync(CancellationToken cancellationToken)
@@ -41,7 +43,7 @@ public sealed class QQCommandService(
         if (response is null)
             return;
 
-        _ = SendReplySafelyAsync(message, response);
+        _ = HandleCommandAsync(message, content, response);
     }
 
     private async Task HandleCommandAsync(QQGatewayEvent message, string rawContent, string response)
@@ -54,7 +56,7 @@ public sealed class QQCommandService(
             {
                 var preferences = preferencesStore.Load();
                 var admins = preferences.AdminUserOpenIds
-                    .Split(new[] { ',', ';', '\\r', '\\n', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    .Split(new[] { ',', ';', '\r', '\n', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                 if (string.IsNullOrWhiteSpace(message.UserOpenId) ||
                     !admins.Contains(message.UserOpenId, StringComparer.Ordinal))
                 {
@@ -89,6 +91,50 @@ public sealed class QQCommandService(
         files.Count == 0 ? "没有找到文件。" :
         "最近文件（本机路径）：\\n" + string.Join("\\n", files.Select(Path.GetFileName));
 
+    private async Task HandleCommandAsync(QQGatewayEvent message, string rawContent, string response)
+    {
+        var command = rawContent.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .FirstOrDefault()?.TrimStart('@', '　') ?? "";
+        try
+        {
+            if (response == "__CAMERA_COMMAND__")
+            {
+                var admins = preferencesStore.Load().AdminUserOpenIds
+                    .Split(new[] { ',', ';', '\r', '\n', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (string.IsNullOrWhiteSpace(message.UserOpenId) ||
+                    !admins.Contains(message.UserOpenId, StringComparer.Ordinal))
+                {
+                    await SendReplySafelyAsync(message, "无权限：摄像头操作仅限已配置的管理员 OpenID。");
+                    return;
+                }
+
+                var result = command switch
+                {
+                    "拍照" => "照片已保存：" + await camera.CapturePhotoAsync(),
+                    "开始录像" => "录像已启动（无音频，最长 5 分钟自动停止）：" + await camera.StartRecordingAsync(),
+                    "停止录像" => "录像已停止：" + (await camera.StopRecordingAsync() ?? "当前没有录像"),
+                    "录像状态" => camera.GetStatus(),
+                    "查看照片" => FormatFiles(camera.ListRecentFiles("照片")),
+                    "查看录像" => FormatFiles(camera.ListRecentFiles("视频")),
+                    _ => "未知摄像头指令。"
+                };
+                await SendReplySafelyAsync(message, result);
+                return;
+            }
+
+            await SendReplySafelyAsync(message, response);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "QQ command failed: {Command}", command);
+            await SendReplySafelyAsync(message, "操作失败：" + ex.Message);
+        }
+    }
+
+    private static string FormatFiles(IReadOnlyList<string> files) =>
+        files.Count == 0 ? "没有找到文件。" :
+        "最近文件（本机路径）：\n" + string.Join("\n", files.Select(Path.GetFileName));
+
     private string? ResolveCommand(string content)
     {
         var parts = content.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -96,10 +142,13 @@ public sealed class QQCommandService(
             return null;
 
         var command = parts[0].TrimStart('@', '　');
-        if (command is "课表帮助" or "帮助")
-            return "课表指令：\n课表 / 今日课表：查询今天课表\n明日课表：查询明天课表\n课表 YYYY-MM-DD：查询指定日期\n当前课程：查询当前课程与下一节课";
+        if (command is "课表帮助" or "帮助" or "摄像头帮助")
+            return "课表：课表 / 明日课表 / 课表 YYYY-MM-DD / 当前课程\n摄像头（管理员）：拍照、开始录像、停止录像、录像状态、查看照片、查看录像";
 
-        if (command is "拍照" or "开始录像" or "停止录像" or "录像状态" or "查看照片" or "查看录像")\n            return "__CAMERA_COMMAND__";\n\n        if (command is "当前课程" or "现在上什么")
+        if (command is "拍照" or "开始录像" or "停止录像" or "录像状态" or "查看照片" or "查看录像")
+            return "__CAMERA_COMMAND__";
+
+        if (command is "当前课程" or "现在上什么")
             return schedule.GetCurrentStatus();
 
         if (command == "课表" && parts.Length > 1)
