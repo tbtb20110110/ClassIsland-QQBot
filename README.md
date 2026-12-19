@@ -1,32 +1,29 @@
 # ClassIsland QQBot
 
-A ClassIsland 2.x plugin that connects a QQ Official Bot to ClassIsland's notification and automation systems.
+将 QQ 官方机器人收到的群聊 @ 消息、获准的普通群消息和 C2C 私聊消息转为 ClassIsland 提醒。
 
-## Project status
+## 功能
 
-Initial scaffold. The current commit establishes the plugin project, manifest, and CI build. QQ Gateway transport, message handling, settings UI, notification provider, and automation integrations are not implemented yet.
+- QQ 官方机器人 App Access Token 获取。
+- Gateway WebSocket Identify、心跳、断线重连和 Session Resume。
+- 解析 GROUP_AT_MESSAGE_CREATE、GROUP_MESSAGE_CREATE、C2C_MESSAGE_CREATE。
+- 在 ClassIsland 提醒中心注册“QQ 机器人消息”提醒提供方。
+- 插件设置页配置 AppID / AppSecret；AppSecret 使用 Windows DPAPI CurrentUser 加密后保存在插件配置目录。
+- 群聊与私聊回复 API 客户端已实现，当前没有对外的回复操作界面。
 
-## Planned capabilities
+## 配置与权限
 
-- QQ Official Bot Gateway WebSocket connection and authentication.
-- Group @mention commands and private messages, subject to the bot's granted platform permissions.
-- Sending replies through the official API and reporting successful outbound messages.
-- Message parsing, deduplication, reconnect handling, and diagnostics.
-- Native ClassIsland notifications, privacy controls, filters, and automation triggers.
+在 ClassIsland 2.x 安装插件后，打开设置中的“QQ 机器人”页面，在本机输入 AppID 和 AppSecret 并点击“保存并连接”。不要把 AppSecret 发给任何人，也不要提交到 GitHub。
 
-## Build
+QQ 开放平台必须为机器人开通相应事件权限和 Gateway Intent。GROUP_MESSAGE_CREATE 只有在平台授予普通群消息事件权限时才会收到；没有获批的权限无法由插件绕过。官方平台对主动消息推送有规则和频率限制，本插件不承诺无限制主动群发。
 
-The project targets .NET 10 and ClassIsland.PluginSdk 2.1.1.1.
+## 构建
 
-    dotnet restore src/ClassIsland.QQBot/ClassIsland.QQBot.csproj
-    dotnet publish src/ClassIsland.QQBot/ClassIsland.QQBot.csproj -c Release -p:CreateCipx=true
+仓库 GitHub Actions 使用 Windows runner 和 .NET 10 构建插件并打包 cipx。构建产物在 Actions 对应运行记录的 Artifacts 中下载。
 
-The .cipx package is produced by the ClassIsland Plugin SDK packaging target.
+## 安全与限制
 
-## Configuration and secrets
-
-Never commit AppSecret, access tokens, or other credentials. Credentials will be entered locally through the plugin settings UI and stored using an appropriate local secret-protection mechanism. GitHub Actions must not contain real bot credentials.
-
-## Compatibility note
-
-The manifest targets ClassIsland plugin API 2.0.0.0. Build success does not replace runtime validation in a Windows ClassIsland host.
+- 仓库不包含真实 AppSecret。
+- 密钥仅在 ClassIsland 主机本机输入，并由 Windows DPAPI 绑定当前 Windows 用户加密。
+- 如果更换 Windows 用户或系统配置文件损坏，原凭证可能无法解密，需要重新输入。
+- 当前仍需在 Windows 上运行 ClassIsland 2.x 完成最终运行时验证；没有完成实机验证前，不应视为稳定正式版。
