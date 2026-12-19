@@ -72,6 +72,17 @@ public sealed class QQCommandService(
                 return;
             }
 
+            if (response == "__MY_IDENTITY__")
+            {
+                var current = string.IsNullOrWhiteSpace(message.UserOpenId)
+                    ? null
+                    : identities.GetDisplayName(message.UserOpenId);
+                await SendReplySafelyAsync(message, current is null
+                    ? $"当前称呼：{(string.IsNullOrWhiteSpace(message.DisplayName) ? "未设置" : message.DisplayName)}\\n可发送“设置称呼 新称呼”自定义称呼。"
+                    : $"当前称呼：{current}");
+                return;
+            }
+
             if (response == "__SET_ALIAS__")
             {
                 if (string.IsNullOrWhiteSpace(message.UserOpenId))
@@ -160,7 +171,7 @@ public sealed class QQCommandService(
             return "课表：课表 / 明日课表 / 课表 YYYY-MM-DD / 当前课程\n身份：我的身份 / 设置称呼 新称呼\n作业：作业 / 作业详情 编号 / 发布作业 科目 | 内容 | YYYY-MM-DD / 提交作业 编号 | 内容\n摄像头（管理员）：拍照、开始录像、停止录像、录像状态、查看照片、查看录像";
 
         if (command == "我的身份")
-            return null;
+            return "__MY_IDENTITY__";
 
         if (command == "设置称呼")
             return hasArgument ? "__SET_ALIAS__" : "格式：设置称呼 你希望机器人称呼你的名字";
