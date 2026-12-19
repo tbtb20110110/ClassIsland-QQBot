@@ -1,37 +1,52 @@
 # ClassIsland QQBot
 
-将 QQ 官方机器人收到的群聊 @ 消息、获准的普通群消息和 C2C 私聊消息转为 ClassIsland 提醒。
+将 QQ 官方机器人接入 ClassIsland 2.x：接收平台获准的群聊/C2C 消息并生成 ClassIsland 通知，同时提供课表查询与管理员授权的 USB 摄像头抓拍/录像入口。
 
-## 功能
+## 当前功能
 
-- QQ 官方机器人 App Access Token 获取。
+- QQ App Access Token 获取与缓存。
 - Gateway WebSocket Identify、心跳、断线重连和 Session Resume。
-- 解析 GROUP_AT_MESSAGE_CREATE、GROUP_MESSAGE_CREATE、C2C_MESSAGE_CREATE。
-- 在 ClassIsland 提醒中心注册“QQ 机器人消息”提醒提供方。
-- 设置页配置 AppID / AppSecret；AppSecret 使用 Windows DPAPI CurrentUser 加密后保存在插件配置目录。
-- 通知筛选：启用/关闭群聊和 C2C 私聊通知、群聊仅通知 @ 机器人消息、按用户 OpenID 白名单过滤。
-- 消息通知包含发送者显示名和最多三个附件文件名；重复消息按消息 ID 去重。
-- 课表查询：今日、明日、指定日期、当前课程和下一节课程。
-- USB 摄像头：管理员远程抓拍、开始/停止无音频录像、查询录像状态及最近媒体文件名；录像单次最长 5 分钟。
-- 摄像头操作按 QQ 用户 OpenID 管理员白名单授权。
-- 群聊与私聊回复 API 客户端已实现。
+- 解析 `GROUP_AT_MESSAGE_CREATE`、`GROUP_MESSAGE_CREATE`、`C2C_MESSAGE_CREATE`；实际事件可用性取决于 QQ 开放平台权限。
+- ClassIsland 通知提供方，支持群聊/C2C 通知开关、群聊仅 @、用户 OpenID 白名单和消息去重。
+- AppID/AppSecret 本机配置；AppSecret 通过 Windows DPAPI CurrentUser 加密保存。
+- 课表查询：今日、明日、指定日期、当前课程与下一节课程，读取 ClassIsland 当前档案。
+- USB 摄像头：管理员远程抓拍、开始/停止无音频录像、录像状态及最近文件名查询；单次录像最长 5 分钟。
+- 群聊/C2C 消息回复 API 客户端。
 
-## 配置与权限
+## 当前未实现
 
-在 ClassIsland 2.x 安装插件后，打开设置中的“QQ 机器人”页面，在本机输入 AppID 和 AppSecret 并点击“保存并连接”。不要把 AppSecret 发给任何人，也不要提交到 GitHub。
+- 作业发布、提交、批改和统计业务闭环。
+- 文件中心上传/下载，以及将本机照片/录像作为 QQ 附件发送。
+- 自定义机器人称呼/用户身份资料管理。
+- QQ 富媒体交互卡片和独立管理中心。
+- 摄像头设备选择、本机采集状态提示及完整操作审计界面。
 
-通知筛选和摄像头管理员 OpenID 白名单可在同一页面配置。摄像头管理员名单必须填写；未授权用户不能执行摄像头指令。媒体保存在插件配置目录下的 `ClassroomMedia/Photos` 和 `ClassroomMedia/Videos`，按日期分目录。当前版本只在本机保存并列出文件名，尚未实现 QQ 文件上传/下载。摄像头使用 Windows USB 摄像头索引 0，需允许 Windows 桌面应用访问摄像头，且设备不能被其他程序独占。
+以上功能已纳入后续设计规划，但不能视为当前版本已具备。QQ 原生聊天窗口由 QQ 客户端控制，插件只能在平台允许的范围内发送消息，不能替换 QQ 客户端整体 UI。
 
-QQ 开放平台必须为机器人开通相应事件权限和 Gateway Intent。GROUP_MESSAGE_CREATE 只有在平台授予普通群消息事件权限时才会收到；没有获批的权限无法由插件绕过。官方平台对主动消息推送有规则和频率限制，本插件不承诺无限制主动群发。
+## 文档
+
+- [ClassIsland（CI）插件开发文档](docs/CI插件开发文档.md)
+- [QQ 官方机器人开发文档](docs/QQ机器人开发文档.md)
+- [功能与权限说明](docs/功能与权限说明.md)
+- [部署与故障排查](docs/部署与故障排查.md)
+- [Liquid Glass 界面设计与实现规范](docs/界面设计与实现规范.md)
+
+## 配置
+
+在 ClassIsland 2.x 安装插件后，打开设置中的“QQ 机器人”页面，在运行 ClassIsland 的 Windows 电脑本机输入 AppID 和 AppSecret 并点击“保存凭证并连接”。不要把 AppSecret 发给任何人，也不要提交到 GitHub。
+
+通知筛选和摄像头管理员 OpenID 白名单可在设置页配置。摄像头管理员名单必须填写；未授权用户不能执行摄像头指令。媒体保存在插件配置目录下的 `ClassroomMedia/Photos` 和 `ClassroomMedia/Videos`，按日期分目录。当前版本只在本机保存并列出文件名，尚未实现 QQ 文件上传/下载。
+
+QQ 开放平台必须为机器人开通相应事件权限和 Gateway Intent。普通群消息事件只有在平台授予相应权限时才会送达；插件不能绕过平台审核。回复 API 也不代表可以无限制主动群发。
 
 ## 构建
 
-仓库 GitHub Actions 使用 Windows runner 和 .NET 10 构建插件并打包 cipx。构建产物在 Actions 对应运行记录的 Artifacts 中下载。
+仓库 GitHub Actions 使用 Windows Runner 和 .NET 10 构建插件并打包 cipx。构建产物在 Actions 对应运行记录的 Artifacts 中下载。
 
 ## 安全与限制
 
 - 仓库不包含真实 AppSecret。
-- 密钥仅在 ClassIsland 主机本机输入，并由 Windows DPAPI 绑定当前 Windows 用户加密。
+- 密钥仅在 ClassIsland 主机本机输入，并由 Windows DPAPI CurrentUser 加密。
 - 如果更换 Windows 用户或系统配置文件损坏，原凭证可能无法解密，需要重新输入。
 - 摄像头采集仅由管理员指令显式触发，不支持隐蔽持续采集；不录制音频，录像 5 分钟自动停止。
-- 当前仍需在 Windows 上运行 ClassIsland 2.x 完成最终运行时验证；没有完成实机验证前，不应视为稳定正式版。
+- 当前仍需在 Windows 上运行 ClassIsland 2.x 完成最终运行时验证；Actions 构建成功不等于已完成实机验证。
