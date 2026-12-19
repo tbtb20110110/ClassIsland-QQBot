@@ -5,8 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace ClassIsland.QQBot.Services;
 
 /// <summary>
-/// Handles read-only timetable commands. Group commands must be sent as an @ mention;
-/// C2C commands can be sent directly. All responses use QQ reply APIs.
+/// Handles timetable queries and administrator-only USB camera commands.
 /// </summary>
 public sealed class QQCommandService(
     QQGatewayClient gateway,
@@ -40,67 +39,22 @@ public sealed class QQCommandService(
             return;
 
         var response = ResolveCommand(content);
-        if (response is null)
-            return;
-
-        _ = HandleCommandAsync(message, content, response);
+        if (response is not null)
+            _ = HandleCommandAsync(message, content, response);
     }
-
-    private async Task HandleCommandAsync(QQGatewayEvent message, string rawContent, string response)
-    {
-        try
-        {
-            var command = rawContent.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .FirstOrDefault()?.TrimStart('@', '　') ?? "";
-            if (response == "__CAMERA_COMMAND__")
-            {
-                var preferences = preferencesStore.Load();
-                var admins = preferences.AdminUserOpenIds
-                    .Split(new[] { ',', ';', '\r', '\n', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                if (string.IsNullOrWhiteSpace(message.UserOpenId) ||
-                    !admins.Contains(message.UserOpenId, StringComparer.Ordinal))
-                {
-                    await SendReplySafelyAsync(message, "无权限：摄像头操作仅限已配置的管理员 OpenID。");
-                    return;
-                }
-
-                string result = command switch
-                {
-                    "拍照" => "照片已保存：" + await camera.CapturePhotoAsync(),
-                    "开始录像" => "录像已启动（无音频，最长 5 分钟自动停止）：" + await camera.StartRecordingAsync(),
-                    "停止录像" => "录像已停止：" + (await camera.StopRecordingAsync() ?? "当前没有录像"),
-                    "录像状态" => camera.GetStatus(),
-                    "查看照片" => FormatFiles(camera.ListRecentFiles("照片")),
-                    "查看录像" => FormatFiles(camera.ListRecentFiles("视频")),
-                    _ => "未知摄像头指令。"
-                };
-                await SendReplySafelyAsync(message, result);
-                return;
-            }
-
-            await SendReplySafelyAsync(message, response);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "QQ command failed: {Command}", command);
-            await SendReplySafelyAsync(message, "操作失败：" + ex.Message);
-        }
-    }
-
-    private static string FormatFiles(IReadOnlyList<string> files) =>
-        files.Count == 0 ? "没有找到文件。" :
-        "最近文件（本机路径）：\\n" + string.Join("\\n", files.Select(Path.GetFileName));
 
     private async Task HandleCommandAsync(QQGatewayEvent message, string rawContent, string response)
     {
         var command = rawContent.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .FirstOrDefault()?.TrimStart('@', '　') ?? "";
+
         try
         {
             if (response == "__CAMERA_COMMAND__")
             {
                 var admins = preferencesStore.Load().AdminUserOpenIds
                     .Split(new[] { ',', ';', '\r', '\n', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
                 if (string.IsNullOrWhiteSpace(message.UserOpenId) ||
                     !admins.Contains(message.UserOpenId, StringComparer.Ordinal))
                 {
@@ -133,7 +87,8 @@ public sealed class QQCommandService(
 
     private static string FormatFiles(IReadOnlyList<string> files) =>
         files.Count == 0 ? "没有找到文件。" :
-        "最近文件（本机路径）：\n" + string.Join("\n", files.Select(Path.GetFileName));
+        "最近文件（本机保存，暂不支持通过 QQ 下载）：\n" +
+        string.Join("\n", files.Select(Path.GetFileName));
 
     private string? ResolveCommand(string content)
     {
@@ -200,7 +155,7 @@ public sealed class QQCommandService(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to send QQ timetable command reply.");
+            logger.LogWarning(ex, "Failed to send QQ command reply.");
         }
     }
 }
