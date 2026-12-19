@@ -1,7 +1,5 @@
 using System.Net.WebSockets;
-using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using ClassIsland.QQBot.Models;
 using Microsoft.Extensions.Logging;
 
@@ -44,14 +42,17 @@ public sealed class QQGatewayClient(
 
     public async Task StartAsync(QQBotCredentials credentials, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(credentials);
+        if (!credentials.IsValid) throw new ArgumentException("AppID and AppSecret are required.", nameof(credentials));
+        cancellationToken.ThrowIfCancellationRequested();
+
         await _lifecycle.WaitAsync(cancellationToken);
         try
         {
-            if (_runTask is { IsCompleted: false })
-                return;
+            if (_runTask is { IsCompleted: false }) return;
 
             _runCts?.Dispose();
-            _runCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            _runCts = new CancellationTokenSource();
             _runTask = RunAsync(credentials, _runCts.Token);
         }
         finally
@@ -68,7 +69,7 @@ public sealed class QQGatewayClient(
             _runCts?.Cancel();
             if (_runTask is not null)
             {
-                try { await _runTask.WaitAsync(cancellationToken); }
+                try { await _runTask; }
                 catch (OperationCanceledException) { }
             }
             await CloseSocketAsync();
@@ -126,7 +127,7 @@ public sealed class QQGatewayClient(
         _socket.Options.KeepAliveInterval = Timeout.InfiniteTimeSpan;
         await _socket.ConnectAsync(new Uri(gatewayUrl), cancellationToken);
 
-        var hello = await ReceiveJsonAsync(_socket, cancellationToken);
+        using var hello = await ReceiveJsonAsync(_socket, cancellationToken);
         if (hello.RootElement.GetProperty("op").GetInt32() != OpHello)
             throw new InvalidOperationException("QQ Gateway did not send HELLO.");
 
@@ -150,7 +151,7 @@ public sealed class QQGatewayClient(
                     case OpDispatch:
                         if (payload.RootElement.TryGetProperty("s", out var sequence) && sequence.ValueKind == JsonValueKind.Number)
                             _sequence = sequence.GetInt32();
-                        await HandleDispatchAsync(payload, cancellationToken);
+                        await HandleDispatchAsync(payload);
                         break;
                     case OpHeartbeatAck:
                         _heartbeatAcked = true;
@@ -168,7 +169,8 @@ public sealed class QQGatewayClient(
         finally
         {
             heartbeatCts.Cancel();
-            try { await heartbeatTask; } catch (OperationCanceledException) { }
+            try { await heartbeatTask; }
+            catch (OperationCanceledException) { }
         }
     }
 
@@ -212,7 +214,7 @@ public sealed class QQGatewayClient(
         }
     }
 
-    private async Task HandleDispatchAsync(JsonDocument payload, CancellationToken cancellationToken)
+    private async Task HandleDispatchAsync(JsonDocument payload)
     {
         var root = payload.RootElement;
         var eventType = root.GetProperty("t").GetString() ?? string.Empty;
@@ -237,20 +239,35 @@ public sealed class QQGatewayClient(
         if (eventType is not ("GROUP_AT_MESSAGE_CREATE" or "GROUP_MESSAGE_CREATE" or "C2C_MESSAGE_CREATE"))
             return;
 
-        var content = data.TryGetProperty("content", out var contentElement) ? contentElement.GetString() : null;
-        var messageId = data.TryGetProperty("id", out var idElement) ? idElement.GetString() : null;
-        var groupOpenId = data.TryGetProperty("group_openid", out var groupElement) ? groupElement.GetString() : null;
+        var content = GetString(data, "content");
+        var messageId = GetString(data, "id");
+        var groupOpenId = GetString(data, "group_openid");
         var author = data.TryGetProperty("author", out var authorElement) ? authorElement : default;
-        var userOpenId = author.ValueKind == JsonValueKind.Object && author.TryGetProperty("member_openid", out var member)
-            ? member.GetString()
-            : author.ValueKind == JsonValueKind.Object && author.TryGetProperty("user_openid", out var user)
-                ? user.GetString()
-                : null;
+        var userOpenId = GetString(author, "member_openid") ?? GetString(author, "user_openid");
+        var displayName = GetString(author, "username") ?? GetString(author, "nickname") ?? GetString(author, "nick");
+        var attachments = new List<QQAttachment>();
+        if (data.TryGetProperty("attachments", out var attachmentArray) && attachmentArray.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var attachment in attachmentArray.EnumerateArray())
+            {
+                attachments.Add(new QQAttachment(
+                    GetString(attachment, "filename") ?? GetString(attachment, "name"),
+                    GetString(attachment, "url"),
+                    GetString(attachment, "content_type") ?? GetString(attachment, "contentType")));
+            }
+        }
 
-        var eventId = root.TryGetProperty("id", out var eventIdElement) ? eventIdElement.GetString() : messageId;
-        var item = new QQGatewayEvent(eventType, eventId ?? Guid.NewGuid().ToString("N"), messageId, content, groupOpenId, userOpenId, DateTimeOffset.UtcNow, root.GetRawText());
-        EventReceived?.Invoke(this, item);
-        await Task.CompletedTask;
+        var eventId = GetString(root, "id") ?? messageId ?? Guid.NewGuid().ToString("N");
+        EventReceived?.Invoke(this, new QQGatewayEvent(
+            eventType, eventId, messageId, content, groupOpenId, userOpenId, displayName,
+            attachments, DateTimeOffset.UtcNow, root.GetRawText()));
+    }
+
+    private static string? GetString(JsonElement element, string property)
+    {
+        if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(property, out var value))
+            return null;
+        return value.ValueKind == JsonValueKind.String ? value.GetString() : null;
     }
 
     private async Task SendJsonAsync(object payload, CancellationToken cancellationToken)
@@ -289,8 +306,7 @@ public sealed class QQGatewayClient(
 
     private async Task CloseSocketAsync()
     {
-        if (_socket is null)
-            return;
+        if (_socket is null) return;
         try
         {
             if (_socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
