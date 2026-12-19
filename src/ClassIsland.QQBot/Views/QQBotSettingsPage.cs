@@ -217,6 +217,40 @@ public sealed class QQBotSettingsPage : SettingsPageBase
             })
         };
 
+        var overviewTab = new TabItem
+        {
+            Header = "功能概览",
+            Content = GlassCard(new StackPanel
+            {
+                Spacing = 14,
+                MaxWidth = 820,
+                Children =
+                {
+                    SectionTitle("当前可用功能"),
+                    Hint("以下项目已有基础实现；最终可用性仍需在目标 Windows + ClassIsland 环境中联调。"),
+                    new Border
+                    {
+                        CornerRadius = new CornerRadius(14),
+                        Padding = new Thickness(14),
+                        Background = new SolidColorBrush(Color.FromArgb(_dark ? (byte)48 : (byte)105, 42, 180, 120)),
+                        Child = new StackPanel
+                        {
+                            Spacing = 6,
+                            Children =
+                            {
+                                new TextBlock { Text = "已实现", FontSize = 15, FontWeight = FontWeight.SemiBold },
+                                Hint("QQ Gateway 连接与重连 · ClassIsland 消息通知 · 课表查询 · 管理员授权 USB 摄像头抓拍/录像")
+                            }
+                        }
+                    },
+                    SectionTitle("后续开发"),
+                    Hint("作业发布/提交/统计、文件上传下载、机器人称呼与身份资料、QQ 富媒体交互卡片、摄像头设备选择及采集审计尚未完成。对应功能不会显示为已启用状态。"),
+                    SectionTitle("安全边界"),
+                    Hint("摄像头操作仅限管理员 OpenID；录像无音频且最长 5 分钟。QQ 事件和消息能力受开放平台权限约束。AppSecret 仅在本机输入并使用 Windows DPAPI 加密保存。")
+                }
+            })
+        };
+
         var hero = new Border
         {
             CornerRadius = new CornerRadius(22),
@@ -280,7 +314,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                     new TabControl
                     {
                         MinHeight = 440,
-                        Items = { connectionTab, messageTab, permissionTab }
+                        Items = { connectionTab, messageTab, permissionTab, overviewTab }
                     }
                 }
             }
