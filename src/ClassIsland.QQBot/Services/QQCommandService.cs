@@ -1,6 +1,7 @@
 using ClassIsland.QQBot.Models;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using System.Text.RegularExpressions;
 
 namespace ClassIsland.QQBot.Services;
 
@@ -34,7 +35,7 @@ public sealed class QQCommandService(
         if (message.EventType is not ("C2C_MESSAGE_CREATE" or "GROUP_AT_MESSAGE_CREATE"))
             return;
 
-        var content = (message.Content ?? "").Trim();
+        var content = Regex.Replace((message.Content ?? "").Trim(), @"<@!?[^>]+>", "").Trim();
         if (content.Length == 0)
             return;
 
