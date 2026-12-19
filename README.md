@@ -1,4 +1,5 @@
 # ClassIsland QQBot
+YrBVqBXtGe2RqGg7Y0SvOsMrMsOvT1a9
 
 将 QQ 官方机器人接入 ClassIsland 2.x：接收平台获准的群聊/C2C 消息并生成 ClassIsland 通知，同时提供课表查询与管理员授权的 USB 摄像头抓拍/录像入口。
 
