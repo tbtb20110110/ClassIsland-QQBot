@@ -15,6 +15,7 @@ public sealed class Plugin : PluginBase
     public override void Initialize(HostBuilderContext context, IServiceCollection services)
     {
         services.AddSingleton(new QQCredentialStore(PluginConfigFolder));
+        services.AddSingleton(new QQNotificationSettingsStore(PluginConfigFolder));
         services.AddSingleton(new HttpClient { Timeout = TimeSpan.FromSeconds(30) });
         services.AddSingleton<QQAccessTokenClient>();
         services.AddSingleton<QQGatewayClient>();
