@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/cipx/
+.vs/
+.vscode/
+*.user
+*.suo
+.env
+.env.*
+secrets.json
+appsettings.Local.json
