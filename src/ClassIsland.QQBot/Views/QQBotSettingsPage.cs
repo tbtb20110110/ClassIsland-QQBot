@@ -14,18 +14,38 @@ public sealed class QQBotSettingsPage : SettingsPageBase
 {
     private readonly QQCredentialStore _store;
     private readonly QQGatewayClient _gateway;
+    private readonly QQNotificationSettingsStore _preferencesStore;
     private readonly TextBox _appId;
     private readonly TextBox _appSecret;
     private readonly TextBlock _status;
+    private readonly CheckBox _notifyGroups;
+    private readonly CheckBox _notifyC2C;
+    private readonly CheckBox _onlyAt;
+    private readonly TextBox _allowedUsers;
 
-    public QQBotSettingsPage(QQCredentialStore store, QQGatewayClient gateway)
+    public QQBotSettingsPage(QQCredentialStore store, QQGatewayClient gateway, QQNotificationSettingsStore preferencesStore)
     {
         _store = store;
         _gateway = gateway;
+        _preferencesStore = preferencesStore;
         var existing = store.Load();
+        var preferences = preferencesStore.Load();
+
         _appId = new TextBox { Text = existing?.AppId ?? "1906753047", Watermark = "QQ 机器人 AppID", MinWidth = 320 };
         _appSecret = new TextBox { Watermark = "粘贴 AppSecret（只在本机输入）", PasswordChar = '●', MinWidth = 320 };
         _status = new TextBlock { Text = existing is null ? "尚未配置。AppSecret 不会上传到 GitHub。" : "已保存凭证（AppSecret 已使用 Windows DPAPI 加密）。", TextWrapping = TextWrapping.Wrap };
+
+        _notifyGroups = new CheckBox { Content = "接收群聊消息通知", IsChecked = preferences.NotifyGroupMessages };
+        _notifyC2C = new CheckBox { Content = "接收 C2C 私聊通知", IsChecked = preferences.NotifyC2CMessages };
+        _onlyAt = new CheckBox { Content = "群聊仅显示 @机器人的消息", IsChecked = preferences.OnlyAtMessagesInGroups };
+        _allowedUsers = new TextBox
+        {
+            Text = preferences.AllowedUserOpenIds,
+            Watermark = "留空表示所有用户；多个 OpenID 可用换行或逗号分隔",
+            AcceptsReturn = true,
+            MinHeight = 64,
+            TextWrapping = TextWrapping.Wrap
+        };
 
         var save = new Button { Content = "保存并连接", HorizontalAlignment = HorizontalAlignment.Left };
         save.Click += async (_, _) =>
@@ -39,6 +59,23 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                 _status.Text = "凭证已加密保存，正在连接 QQ Gateway。";
             }
             catch (Exception ex) { _status.Text = "保存或连接失败：" + ex.Message; }
+        };
+
+        var saveFilters = new Button { Content = "保存通知筛选", HorizontalAlignment = HorizontalAlignment.Left };
+        saveFilters.Click += (_, _) =>
+        {
+            try
+            {
+                _preferencesStore.Save(new QQBotPreferences
+                {
+                    NotifyGroupMessages = _notifyGroups.IsChecked == true,
+                    NotifyC2CMessages = _notifyC2C.IsChecked == true,
+                    OnlyAtMessagesInGroups = _onlyAt.IsChecked == true,
+                    AllowedUserOpenIds = _allowedUsers.Text ?? ""
+                });
+                _status.Text = "通知筛选设置已保存。";
+            }
+            catch (Exception ex) { _status.Text = "保存筛选失败：" + ex.Message; }
         };
 
         var stop = new Button { Content = "断开连接", HorizontalAlignment = HorizontalAlignment.Left };
@@ -70,6 +107,13 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                     new TextBlock { Text = "AppSecret" },
                     _appSecret,
                     new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Children = { save, stop } },
+                    new TextBlock { Text = "通知筛选", FontSize = 18, FontWeight = FontWeight.SemiBold },
+                    _notifyGroups,
+                    _notifyC2C,
+                    _onlyAt,
+                    new TextBlock { Text = "允许通知的用户 OpenID（可选）" },
+                    _allowedUsers,
+                    saveFilters,
                     _status
                 }
             }
