@@ -16,6 +16,8 @@ public sealed class Plugin : PluginBase
     {
         services.AddSingleton(new QQCredentialStore(PluginConfigFolder));
         services.AddSingleton(new QQNotificationSettingsStore(PluginConfigFolder));
+        services.AddSingleton(new QQIdentityStore(PluginConfigFolder));
+        services.AddSingleton(new QQAssignmentService(PluginConfigFolder));
         services.AddSingleton(new HttpClient { Timeout = TimeSpan.FromSeconds(30) });
         services.AddSingleton<QQAccessTokenClient>();
         services.AddSingleton<QQGatewayClient>();
