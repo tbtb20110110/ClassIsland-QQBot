@@ -22,7 +22,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
     private readonly CheckBox _notifyGroups;
     private readonly CheckBox _notifyC2C;
     private readonly CheckBox _onlyAt;
-    private readonly TextBox _allowedUsers;
+    private readonly TextBox _allowedUsers;\n    private readonly TextBox _adminUsers;
 
     public QQBotSettingsPage(QQCredentialStore store, QQGatewayClient gateway, QQNotificationSettingsStore preferencesStore)
     {
@@ -88,9 +88,9 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                     NotifyGroupMessages = _notifyGroups.IsChecked == true,
                     NotifyC2CMessages = _notifyC2C.IsChecked == true,
                     OnlyAtMessagesInGroups = _onlyAt.IsChecked == true,
-                    AllowedUserOpenIds = _allowedUsers.Text ?? ""
+                    AllowedUserOpenIds = _allowedUsers.Text ?? "",\n                    AdminUserOpenIds = _adminUsers.Text ?? ""
                 });
-                _status.Text = "通知筛选设置已保存。";
+                _status.Text = "通知筛选与管理员设置已保存。";
             }
             catch (Exception ex)
             {
@@ -138,7 +138,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                     _notifyGroups,
                     _notifyC2C,
                     _onlyAt,
-                    new TextBlock { Text = "允许通知的用户 OpenID（可选）" },
+                    new TextBlock { Text = "摄像头管理员 OpenID（必须配置；每行一个）", FontWeight = FontWeight.SemiBold },\n                    _adminUsers,\n                    new TextBlock { Text = "允许通知的用户 OpenID（可选）" },
                     _allowedUsers,
                     saveFilters,
                     _status
