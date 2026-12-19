@@ -14,7 +14,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
 {
     private readonly QQGatewayClient _gateway;
     private readonly TextBox _appId;
-    private readonly PasswordBox _appSecret;
+    private readonly TextBox _appSecret;
     private readonly TextBlock _status;
 
     public QQBotSettingsPage(QQCredentialStore store, QQGatewayClient gateway)
@@ -22,7 +22,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
         _gateway = gateway;
         var existing = store.Load();
         _appId = new TextBox { Text = existing?.AppId ?? "1906753047", Watermark = "QQ 机器人 AppID", MinWidth = 320 };
-        _appSecret = new PasswordBox { Watermark = "粘贴 AppSecret（只在本机输入）", MinWidth = 320 };
+        _appSecret = new TextBox { Watermark = "粘贴 AppSecret（只在本机输入）", PasswordChar = '●', MinWidth = 320 };
         _status = new TextBlock { Text = existing is null ? "尚未配置。AppSecret 不会上传到 GitHub。" : "已保存凭证（AppSecret 已使用 Windows DPAPI 加密）。", TextWrapping = TextWrapping.Wrap };
 
         var save = new Button { Content = "保存并连接", HorizontalAlignment = HorizontalAlignment.Left };
@@ -30,9 +30,9 @@ public sealed class QQBotSettingsPage : SettingsPageBase
         {
             try
             {
-                var credentials = new QQBotCredentials(_appId.Text ?? "", _appSecret.Password ?? "");
+                var credentials = new QQBotCredentials(_appId.Text ?? "", _appSecret.Text ?? "");
                 _store.Save(credentials);
-                _appSecret.Password = "";
+                _appSecret.Text = "";
                 await _gateway.StartAsync(credentials);
                 _status.Text = "凭证已加密保存，正在连接 QQ Gateway。";
             }
