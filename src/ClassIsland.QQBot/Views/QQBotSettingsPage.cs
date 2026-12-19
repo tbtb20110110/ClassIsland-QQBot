@@ -22,7 +22,8 @@ public sealed class QQBotSettingsPage : SettingsPageBase
     private readonly CheckBox _notifyGroups;
     private readonly CheckBox _notifyC2C;
     private readonly CheckBox _onlyAt;
-    private readonly TextBox _allowedUsers;\n    private readonly TextBox _adminUsers;
+    private readonly TextBox _allowedUsers;
+    private readonly TextBox _adminUsers;
 
     public QQBotSettingsPage(QQCredentialStore store, QQGatewayClient gateway, QQNotificationSettingsStore preferencesStore)
     {
@@ -45,6 +46,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
         _notifyGroups = new CheckBox { Content = "接收群聊消息通知", IsChecked = preferences.NotifyGroupMessages };
         _notifyC2C = new CheckBox { Content = "接收 C2C 私聊通知", IsChecked = preferences.NotifyC2CMessages };
         _onlyAt = new CheckBox { Content = "群聊仅显示 @机器人的消息", IsChecked = preferences.OnlyAtMessagesInGroups };
+        _adminUsers = new TextBox { Text = preferences.AdminUserOpenIds, Watermark = "管理员 QQ OpenID（每行一个）", AcceptsReturn = true, MinHeight = 64, TextWrapping = TextWrapping.Wrap };
         _allowedUsers = new TextBox
         {
             Text = preferences.AllowedUserOpenIds,
@@ -88,7 +90,8 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                     NotifyGroupMessages = _notifyGroups.IsChecked == true,
                     NotifyC2CMessages = _notifyC2C.IsChecked == true,
                     OnlyAtMessagesInGroups = _onlyAt.IsChecked == true,
-                    AllowedUserOpenIds = _allowedUsers.Text ?? "",\n                    AdminUserOpenIds = _adminUsers.Text ?? ""
+                    AllowedUserOpenIds = _allowedUsers.Text ?? "",
+                    AdminUserOpenIds = _adminUsers.Text ?? ""
                 });
                 _status.Text = "通知筛选与管理员设置已保存。";
             }
@@ -138,7 +141,8 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                     _notifyGroups,
                     _notifyC2C,
                     _onlyAt,
-                    new TextBlock { Text = "摄像头管理员 OpenID（必须配置；每行一个）", FontWeight = FontWeight.SemiBold },\n                    _adminUsers,\n                    new TextBlock { Text = "允许通知的用户 OpenID（可选）" },
+                    new TextBlock { Text = "摄像头管理员 OpenID（必须配置；每行一个）", FontWeight = FontWeight.SemiBold },
+                    _adminUsers,\n                    new TextBlock { Text = "允许通知的用户 OpenID（可选）" },
                     _allowedUsers,
                     saveFilters,
                     _status
