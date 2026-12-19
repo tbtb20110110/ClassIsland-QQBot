@@ -57,18 +57,18 @@ public sealed class QQCommandService(
         if (command is "当前课程" or "现在上什么")
             return schedule.GetCurrentStatus();
 
-        if (command is "课表" or "今日课表")
-            return schedule.GetSchedule(DateTime.Today);
-
-        if (command is "明日课表" or "明天课表")
-            return schedule.GetSchedule(DateTime.Today.AddDays(1));
-
         if (command == "课表" && parts.Length > 1)
         {
             if (!schedule.TryParseDate(parts[1], out var date))
                 return "日期格式不正确。请使用：课表 YYYY-MM-DD";
             return schedule.GetSchedule(date);
         }
+
+        if (command is "课表" or "今日课表")
+            return schedule.GetSchedule(DateTime.Today);
+
+        if (command is "明日课表" or "明天课表")
+            return schedule.GetSchedule(DateTime.Today.AddDays(1));
 
         if (command.StartsWith("课表", StringComparison.Ordinal) && command.Length > 2)
         {
