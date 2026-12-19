@@ -20,6 +20,8 @@ public sealed class Plugin : PluginBase
         services.AddSingleton<QQAccessTokenClient>();
         services.AddSingleton<QQGatewayClient>();
         services.AddSingleton<QQMessageSender>();
+        services.AddSingleton<QQScheduleService>();
+        services.AddHostedService<QQCommandService>();
         services.AddSettingsPage<QQBotSettingsPage>();
         services.AddNotificationProvider<QQNotificationProvider>();
         services.AddHostedService<PluginLifecycleService>();
