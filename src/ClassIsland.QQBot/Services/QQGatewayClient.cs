@@ -127,10 +127,10 @@ public sealed class QQGatewayClient(
         await _socket.ConnectAsync(new Uri(gatewayUrl), cancellationToken);
 
         var hello = await ReceiveJsonAsync(_socket, cancellationToken);
-        if (hello.GetProperty("op").GetInt32() != OpHello)
+        if (hello.RootElement.GetProperty("op").GetInt32() != OpHello)
             throw new InvalidOperationException("QQ Gateway did not send HELLO.");
 
-        var heartbeatInterval = hello.GetProperty("d").GetProperty("heartbeat_interval").GetInt32();
+        var heartbeatInterval = hello.RootElement.GetProperty("d").GetProperty("heartbeat_interval").GetInt32();
         using var heartbeatCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var heartbeatTask = HeartbeatLoopAsync(heartbeatInterval, heartbeatCts.Token);
 
@@ -144,11 +144,11 @@ public sealed class QQGatewayClient(
             while (!cancellationToken.IsCancellationRequested && _socket.State == WebSocketState.Open)
             {
                 using var payload = await ReceiveJsonAsync(_socket, cancellationToken);
-                var op = payload.GetProperty("op").GetInt32();
+                var op = payload.RootElement.GetProperty("op").GetInt32();
                 switch (op)
                 {
                     case OpDispatch:
-                        if (payload.TryGetProperty("s", out var sequence) && sequence.ValueKind == JsonValueKind.Number)
+                        if (payload.RootElement.TryGetProperty("s", out var sequence) && sequence.ValueKind == JsonValueKind.Number)
                             _sequence = sequence.GetInt32();
                         await HandleDispatchAsync(payload, cancellationToken);
                         break;
