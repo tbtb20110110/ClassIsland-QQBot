@@ -26,6 +26,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
     private readonly CheckBox _onlyAt;
     private readonly TextBox _allowedUsers;
     private readonly TextBox _adminUsers;
+    private readonly TextBox _managementAdmins;
     private readonly bool _dark;
     private bool _suppressStatusUpdate;
 
@@ -68,6 +69,14 @@ public sealed class QQBotSettingsPage : SettingsPageBase
         {
             Text = preferences.AdminUserOpenIds,
             Watermark = "管理员 QQ OpenID；每行一个",
+            AcceptsReturn = true,
+            MinHeight = 96,
+            TextWrapping = TextWrapping.Wrap
+        };
+        _managementAdmins = new TextBox
+        {
+            Text = preferences.ManagementAdminOpenIds,
+            Watermark = "作业管理管理员 QQ OpenID；每行一个",
             AcceptsReturn = true,
             MinHeight = 96,
             TextWrapping = TextWrapping.Wrap
@@ -140,7 +149,8 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                     NotifyC2CMessages = _notifyC2C.IsChecked == true,
                     OnlyAtMessagesInGroups = _onlyAt.IsChecked == true,
                     AllowedUserOpenIds = _allowedUsers.Text ?? "",
-                    AdminUserOpenIds = _adminUsers.Text ?? ""
+                    AdminUserOpenIds = _adminUsers.Text ?? "",
+                    ManagementAdminOpenIds = _managementAdmins.Text ?? ""
                 });
                 _status.Text = "消息筛选与摄像头管理员权限已保存。";
             }
@@ -212,6 +222,26 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                     Hint("仅列表中的 QQ 用户 OpenID 可以通过机器人指令触发 USB 摄像头拍照、开始录像和停止录像。每行填写一个管理员 OpenID；留空时远程摄像头操作默认拒绝。"),
                     _adminUsers,
                     Hint("摄像头采集应由授权人员发起，并确保现场知情。录像最长 5 分钟，当前媒体保存在运行 ClassIsland 的 Windows 电脑本地。"),
+                    saveFilters
+                }
+            })
+        };
+
+        var identityTab = new TabItem
+        {
+            Header = "身份与作业权限",
+            Content = GlassCard(new StackPanel
+            {
+                Spacing = 14,
+                MaxWidth = 820,
+                Children =
+                {
+                    SectionTitle("作业管理管理员"),
+                    Hint("只有列表中的 QQ OpenID 可以发布作业。学生可以查询作业并提交文本；称呼由用户通过“设置称呼 新称呼”自行设置。"),
+                    _managementAdmins,
+                    Hint("每行填写一个管理人员 OpenID。留空时拒绝远程发布作业；摄像头管理员名单与此名单相互独立。"),
+                    SectionTitle("已实现的 QQ 指令"),
+                    Hint("我的身份 · 设置称呼 新称呼 · 作业 · 作业详情 编号 · 发布作业 科目 | 内容 | YYYY-MM-DD · 提交作业 编号 | 内容"),
                     saveFilters
                 }
             })
@@ -314,7 +344,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                     new TabControl
                     {
                         MinHeight = 440,
-                        Items = { connectionTab, messageTab, permissionTab, overviewTab }
+                        Items = { connectionTab, messageTab, identityTab, permissionTab, overviewTab }
                     }
                 }
             }
