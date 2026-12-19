@@ -34,4 +34,5 @@ public sealed record QQBotPreferences
     public bool OnlyAtMessagesInGroups { get; init; }
     public string AllowedUserOpenIds { get; init; } = "";
     public string AdminUserOpenIds { get; init; } = "";
+    public string ManagementAdminOpenIds { get; init; } = "";
 }
