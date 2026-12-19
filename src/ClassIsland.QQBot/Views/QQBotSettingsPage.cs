@@ -12,6 +12,7 @@ namespace ClassIsland.QQBot.Views;
 [SettingsPageInfo("classisland.qqbot.settings", "QQ 机器人", "\ue713", "\ue713")]
 public sealed class QQBotSettingsPage : SettingsPageBase
 {
+    private readonly QQCredentialStore _store;
     private readonly QQGatewayClient _gateway;
     private readonly TextBox _appId;
     private readonly TextBox _appSecret;
@@ -19,6 +20,7 @@ public sealed class QQBotSettingsPage : SettingsPageBase
 
     public QQBotSettingsPage(QQCredentialStore store, QQGatewayClient gateway)
     {
+        _store = store;
         _gateway = gateway;
         var existing = store.Load();
         _appId = new TextBox { Text = existing?.AppId ?? "1906753047", Watermark = "QQ 机器人 AppID", MinWidth = 320 };
