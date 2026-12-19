@@ -202,7 +202,10 @@ public sealed class QQGatewayClient(
         while (await timer.WaitForNextTickAsync(cancellationToken))
         {
             if (!_heartbeatAcked && _connected)
+            {
+                _socket?.Abort();
                 throw new WebSocketException("QQ Gateway heartbeat acknowledgement timed out.");
+            }
 
             _heartbeatAcked = false;
             await SendJsonAsync(new { op = OpHeartbeat, d = _sequence }, cancellationToken);
