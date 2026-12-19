@@ -142,7 +142,8 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                     _notifyC2C,
                     _onlyAt,
                     new TextBlock { Text = "摄像头管理员 OpenID（必须配置；每行一个）", FontWeight = FontWeight.SemiBold },
-                    _adminUsers,\n                    new TextBlock { Text = "允许通知的用户 OpenID（可选）" },
+                    _adminUsers,
+                    new TextBlock { Text = "允许通知的用户 OpenID（可选）" },
                     _allowedUsers,
                     saveFilters,
                     _status
