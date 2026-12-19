@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using ClassIsland.Core.Abstractions.Controls;
 using ClassIsland.Core.Attributes;
 using ClassIsland.QQBot.Models;
@@ -9,7 +10,7 @@ using ClassIsland.QQBot.Services;
 
 namespace ClassIsland.QQBot.Views;
 
-[SettingsPageInfo("classisland.qqbot.settings", "QQ 机器人", "\ue713", "\ue713")]
+[SettingsPageInfo("classisland.qqbot.settings", "QQ 机器人", "\\ue713", "\\ue713")]
 public sealed class QQBotSettingsPage : SettingsPageBase
 {
     private readonly QQCredentialStore _store;
@@ -33,7 +34,13 @@ public sealed class QQBotSettingsPage : SettingsPageBase
 
         _appId = new TextBox { Text = existing?.AppId ?? "1906753047", Watermark = "QQ 机器人 AppID", MinWidth = 320 };
         _appSecret = new TextBox { Watermark = "粘贴 AppSecret（只在本机输入）", PasswordChar = '●', MinWidth = 320 };
-        _status = new TextBlock { Text = existing is null ? "尚未配置。AppSecret 不会上传到 GitHub。" : "已保存凭证（AppSecret 已使用 Windows DPAPI 加密）。", TextWrapping = TextWrapping.Wrap };
+        _status = new TextBlock
+        {
+            Text = existing is null
+                ? "尚未配置。AppSecret 不会上传到 GitHub。"
+                : "已保存凭证（AppSecret 已使用 Windows DPAPI 加密）。",
+            TextWrapping = TextWrapping.Wrap
+        };
 
         _notifyGroups = new CheckBox { Content = "接收群聊消息通知", IsChecked = preferences.NotifyGroupMessages };
         _notifyC2C = new CheckBox { Content = "接收 C2C 私聊通知", IsChecked = preferences.NotifyC2CMessages };
@@ -47,18 +54,28 @@ public sealed class QQBotSettingsPage : SettingsPageBase
             TextWrapping = TextWrapping.Wrap
         };
 
+        _gateway.StatusChanged += OnGatewayStatusChanged;
+        UpdateGatewayStatus(_gateway.Status);
+
         var save = new Button { Content = "保存并连接", HorizontalAlignment = HorizontalAlignment.Left };
         save.Click += async (_, _) =>
         {
             try
             {
-                var credentials = new QQBotCredentials(_appId.Text ?? "", _appSecret.Text ?? "");
+                var credentials = new QQBotCredentials((_appId.Text ?? "").Trim(), (_appSecret.Text ?? "").Trim());
+                if (!credentials.IsValid)
+                    throw new ArgumentException("请填写 AppID 和 AppSecret。");
+
                 _store.Save(credentials);
                 _appSecret.Text = "";
+                await _gateway.StopAsync();
                 await _gateway.StartAsync(credentials);
-                _status.Text = "凭证已加密保存，正在连接 QQ Gateway。";
+                _status.Text = "凭证已加密保存，正在连接 QQ Gateway…";
             }
-            catch (Exception ex) { _status.Text = "保存或连接失败：" + ex.Message; }
+            catch (Exception ex)
+            {
+                _status.Text = "保存或连接失败：" + ex.Message;
+            }
         };
 
         var saveFilters = new Button { Content = "保存通知筛选", HorizontalAlignment = HorizontalAlignment.Left };
@@ -75,14 +92,24 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                 });
                 _status.Text = "通知筛选设置已保存。";
             }
-            catch (Exception ex) { _status.Text = "保存筛选失败：" + ex.Message; }
+            catch (Exception ex)
+            {
+                _status.Text = "保存筛选失败：" + ex.Message;
+            }
         };
 
         var stop = new Button { Content = "断开连接", HorizontalAlignment = HorizontalAlignment.Left };
         stop.Click += async (_, _) =>
         {
-            await _gateway.StopAsync();
-            _status.Text = "已请求断开 QQ Gateway。";
+            try
+            {
+                await _gateway.StopAsync();
+                _status.Text = "QQ Gateway 已断开。";
+            }
+            catch (Exception ex)
+            {
+                _status.Text = "断开连接失败：" + ex.Message;
+            }
         };
 
         var intro = new TextBlock
@@ -118,5 +145,24 @@ public sealed class QQBotSettingsPage : SettingsPageBase
                 }
             }
         };
+    }
+
+    private void OnGatewayStatusChanged(object? sender, QQGatewayStatus status) =>
+        Dispatcher.UIThread.Post(() => UpdateGatewayStatus(status));
+
+    private void UpdateGatewayStatus(QQGatewayStatus status)
+    {
+        if (status.Connected)
+        {
+            _status.Text = $"Gateway 已连接（{status.ConnectedAt:yyyy-MM-dd HH:mm:ss} UTC）。";
+        }
+        else if (!string.IsNullOrWhiteSpace(status.LastError))
+        {
+            _status.Text = "Gateway 未连接：" + status.LastError;
+        }
+        else
+        {
+            _status.Text = "Gateway 当前未连接。";
+        }
     }
 }
