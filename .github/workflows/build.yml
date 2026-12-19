@@ -1,0 +1,38 @@
+name: Build plugin
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore src/ClassIsland.QQBot/ClassIsland.QQBot.csproj
+
+      - name: Publish plugin package
+        run: dotnet publish src/ClassIsland.QQBot/ClassIsland.QQBot.csproj -c Release -p:CreateCipx=true
+
+      - name: Upload build outputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClassIsland-QQBot-build
+          path: |
+            src/ClassIsland.QQBot/bin/Release/**
+            src/ClassIsland.QQBot/cipx/**
+          if-no-files-found: warn
