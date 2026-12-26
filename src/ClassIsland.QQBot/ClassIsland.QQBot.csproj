@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- ClassIsland 2.0.1.1 compatibility baseline: .NET 8 runtime. -->
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <PlatformTarget>x64</PlatformTarget>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <ClassIslandPluginSdkVersion>2.0.0.*</ClassIslandPluginSdkVersion>
+    <ClassIslandPluginSdkVersion>2.0.1.1</ClassIslandPluginSdkVersion>
     <Version>0.1.0.0</Version>
     <AssemblyVersion>0.1.0.0</AssemblyVersion>
     <FileVersion>0.1.0.0</FileVersion>
