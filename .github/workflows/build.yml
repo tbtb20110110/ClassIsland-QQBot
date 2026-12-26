@@ -1,14 +1,15 @@
-name: Build plugin
+name: Build and release ClassIsland QQBot
 
 on:
   push:
     branches: [ main ]
+    tags: [ '*.*.*.*' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -28,11 +29,51 @@ jobs:
       - name: Publish plugin package
         run: dotnet publish src/ClassIsland.QQBot/ClassIsland.QQBot.csproj -c Release -p:CreateCipx=true
 
-      - name: Upload build outputs
+      - name: Collect CIPX and generate SHA-256
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $package = Get-ChildItem -Path "src/ClassIsland.QQBot" -Recurse -File -Filter "*.cipx" |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+          if ($null -eq $package) {
+            throw "The publish process did not produce a .cipx package."
+          }
+          New-Item -ItemType Directory -Force -Path "dist" | Out-Null
+          Copy-Item $package.FullName "dist/ClassIsland.QQBot.cipx" -Force
+          $hash = (Get-FileHash "dist/ClassIsland.QQBot.cipx" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  ClassIsland.QQBot.cipx" | Set-Content "dist/checksums.txt" -Encoding utf8
+          Write-Host "Packaged $($package.FullName)"
+          Write-Host "SHA256: $hash"
+
+      - name: Upload CIPX package and checksum
         uses: actions/upload-artifact@v4
         with:
-          name: ClassIsland-QQBot-build
-          path: |
-            src/ClassIsland.QQBot/bin/Release/**
-            src/ClassIsland.QQBot/cipx/**
-          if-no-files-found: warn
+          name: ClassIsland-QQBot-cipx
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 90
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download CIPX package
+        uses: actions/download-artifact@v4
+        with:
+          name: ClassIsland-QQBot-cipx
+          path: dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ClassIsland QQBot ${{ github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          files: |
+            dist/ClassIsland.QQBot.cipx
+            dist/checksums.txt
