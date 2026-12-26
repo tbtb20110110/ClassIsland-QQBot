@@ -37,7 +37,7 @@ YrBVqBXtGe2RqGg7Y0SvOsMrMsOvT1a9
 ## 兼容性
 
 - 最低目标版本：ClassIsland 2.0.1.1。
-- 工程目标框架：.NET 8 (`net8.0`)；SDK 版本线：`ClassIsland.PluginSdk 2.0.0.*`。
+- 工程目标框架：.NET 8 (`net8.0-windows`；SDK 固定为 `ClassIsland.PluginSdk 2.0.1.1`（对应 ClassIsland.Core 2.0.1.1 依赖基线）。
 - 不得静态依赖仅存在于 ClassIsland 2.1.1.1+ 的 `ClassIsland.Core` 程序集版本或 API。
 - 后续版本 API 必须通过运行时能力探测/兼容适配使用，确保旧版宿主可完成插件程序集加载。
 - GitHub Actions 编译成功不等同于 ClassIsland 2.0.1.1 实机加载验证；最低版本验证完成前，兼容状态标记为待实测。
