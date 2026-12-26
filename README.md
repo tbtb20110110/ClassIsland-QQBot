@@ -34,6 +34,14 @@ YrBVqBXtGe2RqGg7Y0SvOsMrMsOvT1a9
 - [部署与故障排查](docs/部署与故障排查.md)
 - [Liquid Glass 界面设计与实现规范](docs/界面设计与实现规范.md)
 
+## 兼容性
+
+- 最低目标版本：ClassIsland 2.0.1.1。
+- 工程目标框架：.NET 8 (`net8.0`)；SDK 版本线：`ClassIsland.PluginSdk 2.0.0.*`。
+- 不得静态依赖仅存在于 ClassIsland 2.1.1.1+ 的 `ClassIsland.Core` 程序集版本或 API。
+- 后续版本 API 必须通过运行时能力探测/兼容适配使用，确保旧版宿主可完成插件程序集加载。
+- GitHub Actions 编译成功不等同于 ClassIsland 2.0.1.1 实机加载验证；最低版本验证完成前，兼容状态标记为待实测。
+
 ## 配置
 
 在 ClassIsland 2.x 安装插件后，打开设置中的“QQ 机器人”页面，在运行 ClassIsland 的 Windows 电脑本机输入 AppID 和 AppSecret 并点击“保存凭证并连接”。不要把 AppSecret 发给任何人，也不要提交到 GitHub。
@@ -44,7 +52,7 @@ QQ 开放平台必须为机器人开通相应事件权限和 Gateway Intent。�
 
 ## 构建
 
-仓库 GitHub Actions 使用 Windows Runner 和 .NET 10 构建插件并打包 cipx。构建产物在 Actions 对应运行记录的 Artifacts 中下载。
+仓库 GitHub Actions 使用 Windows Runner 和 .NET 8 SDK 构建插件并打包 cipx。构建产物在 Actions 对应运行记录的 Artifacts 中下载。
 
 ## 许可证\n\n当前仓库尚未包含 `LICENSE` 文件，因此暂不声明具体开源许可证。使用、分发或二次修改前，请先由仓库维护者确认并补充适用许可证。\n\n## 安全与限制
 
