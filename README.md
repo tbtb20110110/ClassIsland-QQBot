@@ -46,7 +46,7 @@ QQ 开放平台必须为机器人开通相应事件权限和 Gateway Intent。�
 
 仓库 GitHub Actions 使用 Windows Runner 和 .NET 10 构建插件并打包 cipx。构建产物在 Actions 对应运行记录的 Artifacts 中下载。
 
-## 安全与限制
+## 许可证\n\n当前仓库尚未包含 `LICENSE` 文件，因此暂不声明具体开源许可证。使用、分发或二次修改前，请先由仓库维护者确认并补充适用许可证。\n\n## 安全与限制
 
 - 仓库不包含真实 AppSecret。
 - 密钥仅在 ClassIsland 主机本机输入，并由 Windows DPAPI CurrentUser 加密。
