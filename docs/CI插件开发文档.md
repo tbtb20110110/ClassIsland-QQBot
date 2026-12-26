@@ -4,7 +4,7 @@
 
 本项目是运行在 Windows 版 ClassIsland 2.x 进程内的插件，通过 QQ 官方机器人 Gateway 接收消息，并将消息转为 ClassIsland 通知；同时提供基于当前 ClassIsland 档案的课表查询，以及经管理员授权的 USB 摄像头抓拍/录像入口。
 
-当前工程目标框架为 `net8.0`，使用 `ClassIsland.PluginSdk 2.0.0.*`，目标平台为 x64。最低兼容目标为 ClassIsland 2.0.1.1；不得让插件程序集静态引用 `ClassIsland.Core, Version=2.1.1.1`，否则旧版宿主会在 `GetExportedTypes()` 阶段因缺少程序集而加载失败。新版本 API 应通过运行时探测和兼容适配层调用。当前 CI 只能验证编译与打包，2.0.1.1 实机加载仍需单独验收。
+当前工程目标框架为 `net8.0-windows`，使用 `ClassIsland.PluginSdk 2.0.1.1`，目标平台为 x64。最低兼容目标为 ClassIsland 2.0.1.1；不得让插件程序集静态引用 `ClassIsland.Core, Version=2.1.1.1`，否则旧版宿主会在 `GetExportedTypes()` 阶段因缺少程序集而加载失败。新版本 API 应通过运行时探测和兼容适配层调用。当前 CI 只能验证编译与打包，2.0.1.1 实机加载仍需单独验收。
 
 ## 2. 工程结构
 
